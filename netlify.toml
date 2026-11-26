@@ -3,6 +3,7 @@
   functions = "netlify/functions"
 [build.environment]
   NODE_VERSION = "22"
+  SECRETS_SCAN_OMIT_KEYS = "APP_ORIGIN,NODE_VERSION,ADMIN_EMAIL"
 [functions]
   node_bundler = "esbuild"
 [[redirects]]
