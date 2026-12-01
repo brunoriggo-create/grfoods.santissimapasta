@@ -5,8 +5,8 @@ const fmtDate=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeSty
 const ST={todo:['Pendente','todo'],doing:['Em andamento','warn'],done:['Feito','']};
 let S=null,setupNeeded=false,view='comercial',flash=null,DOC={};
 async function api(body){const r=await fetch('/api/central',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Não foi possível concluir.');return d}
-async function load(){const r=await fetch('/api/central',{cache:'no-store'});if(r.status===401){const d=await r.json().catch(()=>({}));S=null;setupNeeded=!!d.setupNeeded;return}S=await r.json()}
-async function act(body,okMsg='Salvo.'){try{const d=await api(body);if(d&&d.tasks)S=d;else await load();flash={ok:okMsg};render();return d}catch(e){flash={err:e.message};render();return null}}
+async function load(){const r=await fetch('/api/central',{cache:'no-store'});if(r.status===401){const d=await r.json().catch(()=>({}));S=null;setupNeeded=!!d.setupNeeded;return}S=await r.json();loadDoc(S.doc)}
+async function act(body,okMsg='Salvo.'){try{const d=await api(body);if(d&&d.tasks){S=d;loadDoc(S.doc)}else await load();flash={ok:okMsg};render();return d}catch(e){flash={err:e.message};render();return null}}
 const msgBox=()=>{const m=flash;flash=null;return m?h('div',{class:'msg '+(m.ok?'ok':'err'),role:'status'},m.ok||m.err):null};
 
 // ---------- documento (Markdown simples, renderizado sem innerHTML) ----------
@@ -22,7 +22,7 @@ function md(text){const nodes=[],lines=text.split('\n');let i=0;
    nodes.push(h('table',{},h('thead',{},h('tr',{},head.map(c=>h('th',{},inline(c))))),h('tbody',{},body.map(r=>h('tr',{},r.map(c=>h('td',{},inline(c))))))));continue}
   const p=[];while(i<lines.length&&lines[i].trim()&&!/^(### |> |- |\|)/.test(lines[i])){p.push(lines[i]);i++}nodes.push(h('p',{},inline(p.join(' '))))}
  return nodes}
-async function loadDoc(){try{const t=await (await fetch('/documento.md')).text();const parts=t.split(/^## /m).slice(1);for(const p of parts){const nl=p.indexOf('\n');const title=p.slice(0,nl).trim();const n=title.match(/^(\d+)\./);DOC[n?n[1]:title]={title,body:p.slice(nl+1)}}}catch{}}
+function loadDoc(t){if(typeof t!=='string'||!t)return;try{const parts=t.split(/^## /m).slice(1);for(const p of parts){const nl=p.indexOf('\n');const title=p.slice(0,nl).trim();const n=title.match(/^(\d+)\./);DOC[n?n[1]:title]={title,body:p.slice(nl+1)}}}catch{}}
 const docView=(key,heading)=>{const d=DOC[key];return h('div',{class:'card doc'},h('h2',{},heading||d?.title||'Documento'),d?md(d.body):h('p',{class:'mute'},'Conteúdo indisponível.'))};
 
 // ---------- autenticação ----------
@@ -119,4 +119,4 @@ function renderApp(){const cur=NAV.find(n=>n[0]===view)||NAV[0];
   h('div',{class:'sp'}),h('div',{class:'mute',style:'padding:6px 8px;font-size:.75rem'},S.user.email),h('button',{class:'ghost',onclick:async()=>{await api({action:'logout'}).catch(()=>{});S=null;await load();render()}},'Sair')),
   h('main',{},cur[2]()))}
 function render(){$app.replaceChildren(S?renderApp():renderAuth())}
-await Promise.all([load(),loadDoc()]);render();
+await load();render();

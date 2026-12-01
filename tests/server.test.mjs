@@ -67,3 +67,10 @@ test('CRM: cadastro de interessados, funil e validações',async()=>{
  assert.equal((await c.post({action:'save-lead',id:'zz',status:'novo'})).status,404);
  r=await c.post({action:'del-lead',id:l.id});assert.equal(r.data.leads.length,0);
 });
+
+test('documento interno só é entregue depois do login',async()=>{
+ const{c}=await boot();
+ const anon=await c.get();assert.equal(anon.status,401);assert.equal(anon.data.doc,undefined);
+ await c.post({action:'setup',setupToken:env.SETUP_TOKEN,password:pw});
+ const logged=await c.get();assert.equal(logged.status,200);assert.match(logged.data.doc,/Programa de Parceiros/);
+});
